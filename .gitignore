@@ -1,0 +1,93 @@
+# ============================================================
+# Standalone .gitignore — API_SITEI (Laravel + Python Helper)
+# ============================================================
+
+# LOCAL BACKUP (contains real secrets — never commit)
+_git_excluded/
+
+# ENVIRONMENT & SECRETS
+.env
+.env.*
+!.env.example          # keep the example template
+
+# LARAVEL / PHP
+/vendor/
+/node_modules/
+/public/hot
+/public/storage
+/storage/*.key
+/storage/app/public/
+/storage/logs/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/testing/
+/storage/framework/views/
+/bootstrap/cache/
+/.phpunit.result.cache
+/Homestead.json
+/Homestead.yaml
+/auth.json
+/.php-cs-fixer.cache
+/.php_cs.cache
+.phpactor.json
+/.fleet
+/.nova
+/.phpunit.cache
+/.zed
+/public/build
+/storage/pail
+
+# PYTHON (face_detect_svc)
+/face_detect_svc/__pycache__/
+/face_detect_svc/**/__pycache__/
+/face_detect_svc/*.py[cod]
+/face_detect_svc/**/*.py[cod]
+/face_detect_svc/.venv/
+/face_detect_svc/venv/
+/face_detect_svc/env/
+/face_detect_svc/.env/
+/face_detect_svc/*.egg-info/
+/face_detect_svc/dist/
+/face_detect_svc/build/
+/face_detect_svc/.pytest_cache/
+/face_detect_svc/.mypy_cache/
+/face_detect_svc/.ruff_cache/
+/face_detect_svc/htmlcov/
+/face_detect_svc/.coverage
+/face_detect_svc/coverage.xml
+
+# DATABASE DUMPS (sensitive)
+*.sql
+*.sql.gz
+*.dump
+
+# OS & EDITOR ARTIFACTS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+*~
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.iml
+*.iws
+*.swp
+*.swo
+\#*\#
+
+# MISC & RECOVERY
+*.log
+*.bak
+*.tmp
+*.temp
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+grep.exe.stackdump
+recover.txt
+recovered.php
+test_token.php
