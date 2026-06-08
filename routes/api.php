@@ -41,7 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/user/fcm-token', [ProfileController::class, 'updateFcmToken']);
     Route::post('/admin/attendance/{id}/reset-flag', [AttendanceController::class, 'resetFlag']);
     Route::get('/admin/attendance/history', [AttendanceController::class, 'adminHistory']);
-    Route::get('/admin/attendance/export', [AttendanceController::class, 'exportCsv']);
+    Route::get('/admin/attendance/export', [AttendanceController::class, 'export']);
     Route::get('/admin/attendance/{id}', [AttendanceController::class, 'show']);
     Route::delete('/admin/attendance/{id}', [AttendanceController::class, 'destroy']);
 

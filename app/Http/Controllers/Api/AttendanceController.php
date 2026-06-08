@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceLog;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
@@ -272,9 +274,107 @@ class AttendanceController extends Controller
         return response()->json(['success' => true, 'message' => 'Flag reset']);
     }
 
-    public function exportCsv()
+    /**
+     * Ekspor seluruh log presensi ke format PDF atau CSV.
+     * Mendukung autentikasi via query parameter ?token=... agar bisa dibuka dari browser Android.
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\Response|\Symfony\Component\HttpFoundation\StreamedResponse
+     */
+    public function export(Request $request)
     {
-        return response()->json(['success' => true, 'message' => 'Export CSV dummy']);
+        // Autentikasi via query parameter token jika header Bearer tidak ada
+        if (!$request->user()) {
+            $tokenStr = $request->query('token');
+            if ($tokenStr) {
+                $token = \Laravel\Sanctum\PersonalAccessToken::findToken($tokenStr);
+                if ($token) {
+                    Auth::login($token->tokenable);
+                } else {
+                    return response()->json(['success' => false, 'message' => 'Token tidak valid.'], 401);
+                }
+            } else {
+                return response()->json(['success' => false, 'message' => 'Autentikasi diperlukan.'], 401);
+            }
+        }
+
+        $format = $request->query('format', 'pdf'); // 'pdf' atau 'csv'
+
+        // Ambil seluruh data log presensi beserta relasi
+        $logs = AttendanceLog::with(['user', 'locationArea'])
+            ->orderBy('attended_at', 'desc')
+            ->get();
+
+        $generatedAt = Carbon::now()->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') . ' WIB';
+        $totalLogs   = $logs->count();
+        $checkInCount  = $logs->where('type', 'check_in')->count();
+        $checkOutCount = $logs->where('type', 'check_out')->count();
+        $flaggedCount  = $logs->where('is_flagged', true)->count();
+        $uniqueUsers   = $logs->pluck('user_id')->unique()->count();
+
+        if ($format === 'pdf') {
+            $pdf = Pdf::loadView('pdf.attendance', compact(
+                'logs',
+                'generatedAt',
+                'totalLogs',
+                'checkInCount',
+                'checkOutCount',
+                'flaggedCount',
+                'uniqueUsers'
+            ))->setPaper('a4', 'landscape');
+
+            $filename = 'laporan_presensi_' . Carbon::now()->format('Ymd_His') . '.pdf';
+
+            return $pdf->download($filename);
+        }
+
+        // Format CSV
+        $filename = 'laporan_presensi_' . Carbon::now()->format('Ymd_His') . '.csv';
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $columns = [
+            'No',
+            'Nama Pengguna',
+            'NIP / NIM',
+            'Tipe',
+            'Waktu Presensi',
+            'Lintang',
+            'Bujur',
+            'Area Lokasi',
+            'Status',
+            'Alasan Flag',
+        ];
+
+        $callback = function () use ($logs, $columns) {
+            $handle = fopen('php://output', 'w');
+
+            // BOM untuk kompatibilitas Excel
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, $columns, ';');
+
+            foreach ($logs as $index => $log) {
+                fputcsv($handle, [
+                    $index + 1,
+                    $log->user->name ?? '—',
+                    $log->user->identifier ?? '—',
+                    $log->type === 'check_in' ? 'Masuk' : 'Pulang',
+                    $log->attended_at ? $log->attended_at->format('d/m/Y H:i:s') : '—',
+                    $log->latitude,
+                    $log->longitude,
+                    $log->locationArea->name ?? '—',
+                    $log->is_flagged ? 'Flagged' : 'Valid',
+                    $log->flag_reason ?? '',
+                ], ';');
+            }
+
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     private function calculateDistance($lat1, $lon1, $lat2, $lon2) {
